@@ -26,6 +26,7 @@ This script consolidates the manual git workflow in the `start-ticket` skill int
 
 **Options:**
 - `--repo <path>` - Repository to operate on. Defaults to the current working directory.
+- `--base <branch>` - Create the new branch from this local branch instead of the primary branch. Nothing is pulled. Used to stack branches.
 - `--verbose`, `-v` - Enable detailed logging of all operations
 - `--help`, `-h` - Display help message and exit
 
@@ -53,6 +54,11 @@ This script consolidates the manual git workflow in the `start-ticket` skill int
 ```bash
 ./scripts/create-branch.sh issue-46 "diff subcommand" --repo ~/repos/smell
 # Creates the branch inside ~/repos/smell instead of the cwd
+```
+
+**Stacking on another branch:**
+```bash
+./scripts/create-branch.sh issue-47 "diff output" --base <username>-issue-46-diff-subcommand
 ```
 
 ## Branch Naming Convention
@@ -87,7 +93,7 @@ The script uses specific exit codes for error handling:
 | 3 | Pull failed | Failed to pull from remote (network/conflicts) |
 | 4 | Invalid name | Generated branch name is invalid |
 | 5 | Not a git repo | Target directory is not a git repository |
-| 6 | Invalid arguments | Missing or incorrect arguments |
+| 6 | Invalid arguments | Missing or incorrect arguments, or `--base` branch not found |
 | 7 | Invalid --repo path | The `--repo` path doesn't exist or isn't a directory |
 
 ## Integration with start-ticket Skill

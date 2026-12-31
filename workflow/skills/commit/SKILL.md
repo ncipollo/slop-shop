@@ -44,6 +44,8 @@ For verbose output during debugging:
 ${CLAUDE_PLUGIN_ROOT}/skills/commit/scripts/should-fix.sh --verbose
 ```
 
+If the current branch is stacked on another feature branch, add `--base <branch>` so only this branch's commits are counted.
+
 **IMPORTANT:** Execute from the user's working directory, NOT the skill directory.
 
 Handle exit codes before proceeding:

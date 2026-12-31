@@ -18,6 +18,7 @@ readonly PRIMARY_BRANCHES=("main" "master")
 
 # Global flags
 VERBOSE=false
+BASE_BRANCH=""
 
 # Colors for output (if terminal supports it)
 if [[ -t 2 ]] && command -v tput >/dev/null 2>&1; then
@@ -68,6 +69,8 @@ Determine whether a commit message should include "Fixes #<num>" based on
 the current branch name and commit history.
 
 Options:
+  --base <branch>     Count commits against this branch instead of the default
+                      branch (for stacked branches)
   --verbose, -v       Enable verbose output
   --help, -h          Show this help message
 
@@ -83,13 +86,13 @@ Output (stdout, JSON):
   should_fix is true only if:
   - On a feature branch (not the default branch)
   - An issue number was found in the branch name
-  - No prior commits exist on the branch vs. the default branch
+  - No prior commits exist on the branch vs. the default branch (or --base)
 
 Exit Codes:
   0    Success
   1    Not a git repository
   2    On the default branch (not a feature branch)
-  3    Cannot detect default branch
+  3    Cannot detect default branch, or --base branch not found
 
 For more information, see: scripts/README.md
 EOF
@@ -185,6 +188,14 @@ main() {
                 VERBOSE=true
                 shift
                 ;;
+            --base)
+                if [[ -z "$2" ]]; then
+                    log_error "--base requires a branch name"
+                    exit 1
+                fi
+                BASE_BRANCH="$2"
+                shift 2
+                ;;
             -*)
                 log_error "Unknown option: $1"
                 echo "" >&2
@@ -224,13 +235,18 @@ main() {
     local issue_number
     issue_number=$(parse_issue_number "$current_branch")
 
-    # Step 6: Count commits on branch vs default
+    # Step 6: Count commits on branch vs default (or the stacked base branch)
+    local compare_branch="${BASE_BRANCH:-$default_branch}"
+    if [[ -n "$BASE_BRANCH" ]] && ! git rev-parse --verify --quiet "$BASE_BRANCH^{commit}" >/dev/null; then
+        log_error "Base branch '$BASE_BRANCH' not found"
+        exit $EXIT_CANT_DETECT_DEFAULT
+    fi
     local commits_on_branch
-    commits_on_branch=$(git rev-list --count "${default_branch}..HEAD" 2>/dev/null)
+    commits_on_branch=$(git rev-list --count "${compare_branch}..HEAD" 2>/dev/null)
     if [[ -z "$commits_on_branch" ]]; then
         commits_on_branch=0
     fi
-    log_verbose "Commits on branch vs $default_branch: $commits_on_branch"
+    log_verbose "Commits on branch vs $compare_branch: $commits_on_branch"
 
     # Step 7: Determine should_fix
     local should_fix="false"
