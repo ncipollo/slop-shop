@@ -25,6 +25,7 @@ readonly PRIMARY_BRANCHES=("main" "master")
 # Global flags
 VERBOSE=false
 REPO_PATH=""
+BASE_BRANCH=""
 
 # Colors for output (if terminal supports it)
 if [[ -t 1 ]] && command -v tput >/dev/null 2>&1; then
@@ -146,6 +147,8 @@ Arguments:
 
 Options:
   --repo <path>       Repository to operate on (default: current working directory)
+  --base <branch>     Branch from this local branch instead of the up-to-date
+                      primary branch (used to stack branches)
   --verbose, -v       Enable verbose output
   --help, -h          Show this help message
 
@@ -393,10 +396,10 @@ switch_to_primary_branch() {
     local primary_branch="$1"
     local checkout_output
 
-    log_verbose "Switching to primary branch: $primary_branch"
+    log_verbose "Switching to branch: $primary_branch"
 
     if ! checkout_output=$(git checkout "$primary_branch" 2>&1); then
-        log_error "Failed to switch to primary branch: $primary_branch"
+        log_error "Failed to switch to branch: $primary_branch"
         log_error "$checkout_output"
         return 1
     fi
@@ -498,6 +501,16 @@ main() {
                 REPO_PATH="$2"
                 shift 2
                 ;;
+            --base)
+                if [[ -z "$2" ]]; then
+                    log_error "--base requires a branch name"
+                    echo "" >&2
+                    show_usage
+                    exit $EXIT_INVALID_ARGS
+                fi
+                BASE_BRANCH="$2"
+                shift 2
+                ;;
             -*)
                 log_error "Unknown option: $1"
                 echo "" >&2
@@ -565,6 +578,12 @@ main() {
     # Check 6: Branch already exists
     check_branch_exists "$branch_name" || exit $?
 
+    # Check 7: Requested base branch exists locally
+    if [[ -n "$BASE_BRANCH" ]] && ! git show-ref --verify --quiet "refs/heads/$BASE_BRANCH"; then
+        log_error "Base branch '$BASE_BRANCH' does not exist locally"
+        exit $EXIT_INVALID_ARGS
+    fi
+
     log_verbose "All pre-flight checks passed"
 
     # ========================================================================
@@ -573,22 +592,30 @@ main() {
 
     log_verbose "=== Executing git workflow ==="
 
-    # Step 1: Detect primary branch
-    local primary_branch
-    if ! primary_branch=$(detect_primary_branch); then
-        log_error "Failed to detect primary branch"
-        exit 1
-    fi
+    if [[ -n "$BASE_BRANCH" ]]; then
+        # Stacked branch: start from the given base as it is, without pulling
+        if ! switch_to_primary_branch "$BASE_BRANCH"; then
+            log_error "Failed to switch to base branch"
+            exit 1
+        fi
+    else
+        # Step 1: Detect primary branch
+        local primary_branch
+        if ! primary_branch=$(detect_primary_branch); then
+            log_error "Failed to detect primary branch"
+            exit 1
+        fi
 
-    # Step 2: Switch to primary branch
-    if ! switch_to_primary_branch "$primary_branch"; then
-        log_error "Failed to switch to primary branch"
-        exit 1
-    fi
+        # Step 2: Switch to primary branch
+        if ! switch_to_primary_branch "$primary_branch"; then
+            log_error "Failed to switch to primary branch"
+            exit 1
+        fi
 
-    # Step 3: Pull latest changes
-    if ! pull_latest_changes "$primary_branch"; then
-        exit $EXIT_PULL_FAILED
+        # Step 3: Pull latest changes
+        if ! pull_latest_changes "$primary_branch"; then
+            exit $EXIT_PULL_FAILED
+        fi
     fi
 
     # Step 4: Create feature branch

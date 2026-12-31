@@ -71,6 +71,7 @@ Run from the user's git repository directory. The script takes no positional arg
 
 ### Options
 
+- `--base <branch>` — Count commits against this branch instead of the default branch. Used for stacked branches, so each layer's first commit still gets `Fixes #<num>`.
 - `--verbose`, `-v` — Enable detailed logging to stderr
 - `--help`, `-h` — Display help message and exit
 
@@ -104,7 +105,7 @@ On success (exit code 0), the script writes JSON to stdout:
 | `issue_number` | integer \| null | Issue number parsed from the branch name, or null if none found |
 | `branch` | string | Current branch name |
 | `default_branch` | string | Detected default branch (main/master) |
-| `commits_on_branch` | integer | Number of commits ahead of the default branch |
+| `commits_on_branch` | integer | Number of commits ahead of the default branch, or of `--base` |
 
 ## Issue Number Parsing
 
@@ -125,7 +126,7 @@ The script uses two patterns to extract an issue number from the branch name:
 | 0 | Success | JSON output written to stdout |
 | 1 | Not a git repo | Current directory is not a git repository |
 | 2 | On default branch | Currently on main/master — not a feature branch |
-| 3 | Can't detect default | Failed to detect the default branch |
+| 3 | Can't detect default | Failed to detect the default branch, or `--base` not found |
 
 ## Default Branch Detection
 

@@ -64,6 +64,10 @@ Every PR body produced by this skill MUST follow this exact structure — no dev
 
 ## Workflow Steps
 
+### Stacked base branch
+
+When the branch is stacked on another feature branch and that base is supplied (by the user or a calling skill), use it in place of `main`/`master` everywhere below: the commit log, diff, changed-file list, `smell` range and title derivation. Create the PR with `gh pr create --base <branch>`. This keeps lower layers' changes out of this PR.
+
 ### Step 1: Gather Branch Context
 
 Run these commands from the user's current working directory:

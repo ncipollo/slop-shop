@@ -67,13 +67,14 @@ Use the `create-branch.sh` script to automate the git workflow. This script:
 
 **Usage:**
 ```bash
-${CLAUDE_PLUGIN_ROOT}/skills/start-ticket/scripts/create-branch.sh <ticket-identifier> <summary> [--repo <path>]
+${CLAUDE_PLUGIN_ROOT}/skills/start-ticket/scripts/create-branch.sh <ticket-identifier> <summary> [--repo <path>] [--base <branch>]
 ```
 
 **Arguments:**
 - `<ticket-identifier>`: The ticket key (e.g., issue-123) or a descriptive slug
 - `<summary>`: A brief 2-4 word summary (will be auto-formatted to kebab-case)
 - `--repo <path>` (optional): The repository to create the branch in. Defaults to the current working directory. Use this when the ticket's issue lives in a different repo than the one the agent is currently sitting in — e.g. a GitHub issue URL whose `owner/repo` doesn't match the cwd's remote.
+- `--base <branch>` (optional): Create the branch from this local branch instead of the up-to-date primary branch. Use only when stacking on another branch.
 
 **Examples:**
 ```bash
